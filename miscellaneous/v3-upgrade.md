@@ -212,7 +212,7 @@ turbo_refreshes_with(method: :morph, scroll: :preserve) # [!code --]
 view_context.turbo_refreshes_with(method: :morph, scroll: :preserve) # [!code ++]
 ```
 
-Otherwise, call `turbo_refreshes_with` inside your layout’s `head`. Search for `turbo_refreshes_with`, and test that the meta tags end up inside `<head>`.
+Otherwise, call `turbo_refreshes_with` inside your layout’s `head`. Search for `turbo_refreshes_with`, and test that the meta tags end up inside `<head>`. This behaviour may change before 3.0 is final; follow [phlex-rails#358](https://github.com/yippee-fun/phlex-rails/issues/358).
 
 ## The compiler
 
