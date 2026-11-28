@@ -201,6 +201,19 @@ p { number_to_currency(@price) } # [!code ++]
 
 The second form needs `include Phlex::Rails::Helpers::NumberToCurrency` in the component.
 
+### `turbo_refreshes_with` writes its meta tags where you call it <Badge type="danger" text="Rails" /><Badge type="danger" text="breaking" />
+
+In v2, `turbo_refreshes_with` called Turbo’s helper, which puts the `turbo-refresh-method` and `turbo-refresh-scroll` meta tags into `content_for(:head)`. In v3 it writes them wherever you call it ([phlex-rails#347](https://github.com/yippee-fun/phlex-rails/pull/347)). Turbo reads these settings only from `<head>`. Called from a view or component that renders inside the layout’s `<body>`, the tags are ignored, and live page refreshes go back to replacing the page and resetting the scroll position. Nothing raises, and the tags are still in the HTML, so a test that only checks they’re present still passes.
+
+If your layout outputs `content_for(:head)` inside its `head`, as an ERB layout with `yield :head` does, call Turbo’s helper through the view context instead:
+
+```ruby
+turbo_refreshes_with(method: :morph, scroll: :preserve) # [!code --]
+view_context.turbo_refreshes_with(method: :morph, scroll: :preserve) # [!code ++]
+```
+
+Otherwise, call `turbo_refreshes_with` inside your layout’s `head`. Search for `turbo_refreshes_with`, and test that the meta tags end up inside `<head>`.
+
 ## The compiler
 
 The compiler is on by default. It rewrites your templates into plain Ruby string appends the first time a component renders. A compiled component renders byte for byte what it would have uncompiled. Where the compiler can’t reproduce some code exactly, it leaves that code alone and the component renders as before.
@@ -284,7 +297,7 @@ module Capture
   OUT = File.open(ENV.fetch("CAPTURE_OUT"), "w")
 
   class << self
-    attr_accessor :key, :seq, :rng
+    attr_accessor :key, :rng
   end
 
   # Records each top-level render. Nested components render through
@@ -292,7 +305,7 @@ module Capture
   module Render
     def call(*, **, &)
       html = super
-      Capture::OUT.puts({key: Capture.key, seq: Capture.seq += 1, html: html.to_s}.to_json) if Capture.key
+      Capture::OUT.puts({key: Capture.key, klass: self.class.name, html: html.to_s}.to_json) if Capture.key
       html
     end
   end
@@ -309,12 +322,21 @@ RSpec.configure do |config|
   config.before(:suite) do
     Phlex::SGML.prepend(Capture::Render)
     SecureRandom.singleton_class.prepend(Capture::Random)
+    # Rolled-back transactions don't rewind ID sequences, so start both runs from the same IDs.
+    if defined?(ActiveRecord)
+      connection = ActiveRecord::Base.connection
+      connection.tables.each { connection.reset_pk_sequence!(it) }
+    end
   end
 
   config.around do |example|
+    seed = Zlib.crc32(example.id)
     Capture.key = example.id
-    Capture.seq = 0
-    Capture.rng = ::Random.new(Zlib.crc32(example.id))
+    Capture.rng = ::Random.new(seed)
+    # Each example independent of the ones before it.
+    Kernel.srand(seed)
+    Faker::Config.random = ::Random.new(seed) if defined?(Faker)
+    FactoryBot.rewind_sequences if defined?(FactoryBot)
     example.run
   ensure
     Capture.key = nil
@@ -322,7 +344,22 @@ RSpec.configure do |config|
 end
 ```
 
-Pair the two files' lines by `key` and `seq` and compare the HTML. Hook `Phlex::SGML#call`, not `render_in`: `phlex-rails` defines `render_in` in a module that comes before `Phlex::SGML` in the method lookup and doesn’t call `super`, so a hook there never runs. Leave out spec files that differ between the two branches, because extra examples shift database IDs. Anything time-based, such as the timestamp half of a ULID, still differs between runs, so normalise it before comparing. To check what users see as well, screenshot both versions of each render in a headless browser with the same stylesheet, JavaScript off and animations disabled, and compare the pixels.
+Pair the two files’ lines by `key`, `klass`, and how many renders of that class came before it in the example, then compare the HTML. Pairing by overall order goes wrong in system specs: one extra render, such as a Turbo request that arrives earlier, shifts every pairing after it.
+
+Hook `Phlex::SGML#call`, not `render_in`: `phlex-rails` defines `render_in` in a module that comes before `Phlex::SGML` in the method lookup and doesn’t call `super`, so a hook there never runs.
+
+Keep the two runs as alike as you can:
+
+- Run the same spec files with the same seed. Leave out spec files that differ between the branches, because an extra example shifts database IDs for every example after it.
+- Turn off retries of flaky examples for these runs. One retry on one side shifts the random data for the rest of that run.
+- If your system specs bind a fixed server port, run the two sides one after the other.
+- Anything time-based still differs, such as clock times and the timestamp half of a ULID, so normalise it before comparing.
+
+Compare whole pages as well as components. The change most likely to slip through doesn’t remove content but moves it, like [`turbo_refreshes_with`](#turbo-refreshes-with-writes-its-meta-tags-where-you-call-it) does.
+
+To check what users see as well, screenshot both versions of each render in a headless browser with the same stylesheet, JavaScript off and animations disabled, and compare the pixels. A browser doesn’t draw identical HTML identically every time, so expect a pixel or two of difference. Measure that floor from the pairs whose HTML is byte-identical, and look at anything above it.
+
+When a difference leads into a gem, check which file actually defines the method, for example with `Card.instance_method(:turbo_refreshes_with).source_location`. A bundle can hold more than one checkout of the same gem.
 
 These differences are expected and correct:
 
@@ -334,7 +371,7 @@ These differences are expected and correct:
 - `Date`, `Time` and `to_h` values now work in nested attributes like `data:`.
 - With `phlex-rails`, `raw(safe(…))`, a block that returns `safe(…)`, and output helpers like `csrf_meta_tags` now appear where they were lost before. A block’s return value is no longer added as output after the block wrote something.
 
-Anything else, especially content that’s missing, is worth looking at. Missing content usually means a block passed to `new`.
+Anything else, especially content that’s missing or has moved, is worth looking at. Missing content usually means a block passed to `new`.
 
 **Compare compiled and uncompiled output.** Run the same comparison on v3 with `config.phlex.compile = false` and with the compiler on. The output should be identical. If it isn’t, that’s a compiler bug; please [report it](https://github.com/yippee-fun/phlex/issues) with the component.
 
@@ -367,6 +404,8 @@ needs a change; do not rewrite matches in bulk. Keep a list of what you changed 
    class that isn't a component, `register_element` names, empty attribute names, nested
    fragments with the same name, mutating values from FIFOCacheStore, and `helpers.` inside
    Phlex components (use helper adapters; leave controllers and non-Phlex components alone).
+   Check `turbo_refreshes_with` calls: the meta tags must end up inside <head>
+   (see the guide). Add a test that looks for them there.
 6. Move any `using` inside a component's class body to the top of its file. Remove `require`s
    of files that Zeitwerk autoloads (phlex-rails#357).
 7. Boot the app with eager loading (e.g. `CI=true RAILS_ENV=test bin/rails zeitwerk:check`) and

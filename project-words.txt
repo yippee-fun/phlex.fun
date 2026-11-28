@@ -73,3 +73,4 @@ fxxw
 jjpx
 pqwp
 qcfc
+srand
