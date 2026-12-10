@@ -263,3 +263,5 @@ With the header `X-Fragments: list`, the view renders this and nothing else:
 Rails still applies the controller’s layout to that response, so you’ll want to [turn off the layout](/components/fragments#turn-off-the-layout) for fragment requests.
 
 To target several fragments, separate their names with commas: `X-Fragments: list, pagination`.
+
+You can also choose the fragments in Ruby, for example for a Turbo Stream, with `Views::Articles::Index.new.fragments("list")`. See [Rendering fragments from Ruby](/components/fragments#rendering-fragments-from-ruby).

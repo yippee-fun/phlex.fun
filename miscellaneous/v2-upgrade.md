@@ -290,7 +290,7 @@ The folder structure is entirely optional — you can put Phlex components where
 
 ## Deprecated `helpers` <Badge type="danger" text="Rails" />
 
-The `helpers` method, which returned the Rails view context, is deprecated in `phlex-rails` v2. It still works, but it prints a warning each time it’s called and will be removed in a future minor version.
+The `helpers` method, which returned the Rails view context, is deprecated in `phlex-rails` v2. It printed a warning each time it was called in v2, and was removed in phlex-rails 3.0.
 
 Use a [helper adapter](/rails/helpers) instead, or [register your own](/rails/helpers#registering-your-own-helpers). If you really need the view context, it’s available as [`view_context`](/rails/views#the-view-context).
 

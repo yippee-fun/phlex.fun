@@ -74,11 +74,13 @@ The hashes are merged in the order they are provided. When two values can’t be
 | Old value    | New value    | Result                                 |
 | ------------ | ------------ | -------------------------------------- |
 | String       | String       | A String, joined with a space          |
+| String or Symbol | Symbol or String | An Array <Badge type="tip" text="3.0+" /> |
 | String       | Array or Set | An Array                               |
 | Array or Set | String       | An Array                               |
 | Array        | Array        | An Array                               |
 | Set          | Set          | A Set                                  |
 | Array        | Set          | An Array (and the other way around)    |
+| Array or Set | Symbol       | An Array (and the other way around)    |
 | Hash         | Hash         | A Hash, mixed recursively              |
 | Anything else | Hash        | The Hash, with the old value under `_:` |
 | Hash         | Anything else | The Hash, with the new value under `_:` |
@@ -96,12 +98,16 @@ mix({ data: { controller: "card" } }, { data: { controller: "tilt", action: "cli
 # => { data: { controller: "card tilt", action: "click->tilt#go" } }
 ```
 
-Only Strings, Arrays, Sets and Hashes are combined. Symbols and other values are not treated as tokens, so the new value replaces the old one.
+Strings, Symbols, Arrays, Sets and Hashes are combined. Other values, such as numbers and booleans, aren’t treated as tokens, so the new value replaces the old one.
 
 ```ruby
 mix({ class: :card }, { class: :purple })
-# => { class: :purple }
+# => { class: [:card, :purple] }
 ```
+
+::: info Changed in 3.0
+In Phlex 2, Symbols weren’t combined, so `mix({ class: :card }, { class: :purple })` gave `{ class: :purple }`, and `mix({ class: "card" }, { class: :purple })` gave `{ class: :purple }`.
+:::
 
 When one value is a Hash and the other isn’t, the non-Hash value is kept under the `_:` key. Phlex renders this [root key](/sgml/attributes#the-root-key) as the attribute itself.
 
@@ -255,7 +261,7 @@ tag(:br)
 
 ### Custom elements
 
-`tag` also accepts any custom element name. Underscores are replaced with dashes, and the result must contain at least one dash and consist only of lowercase letters, numbers and dashes.
+`tag` also accepts any custom element name. Underscores are replaced with dashes, and the result must start with a lowercase letter, contain at least one dash and consist only of lowercase letters, numbers and dashes.
 
 ```ruby
 tag(:trix_editor, input: "content")
@@ -265,7 +271,7 @@ tag(:trix_editor, input: "content")
 <trix-editor input="content"></trix-editor>
 ```
 
-This works without calling [`register_element`](/sgml/html-elements#custom-elements). In fact, `tag` doesn’t look at the elements you’ve registered, so if you registered an element with a custom `tag:`, call its method instead.
+This works without calling [`register_element`](/sgml/html-elements#custom-elements). If you have registered an element, `tag` finds it too, including one registered with a custom `tag:` name, so `tag(:trix)` renders `<trix-editor>` after `register_element :trix, tag: "trix-editor"`.
 
 ### Elements `tag` won’t render
 
@@ -340,11 +346,9 @@ When Rails is rendering the component, `capture` returns an `ActiveSupport::Safe
 If you want to run a block for its side effects and throw away the output, use [`vanish`](/components/yielding).
 :::
 
-## `json_escape` <Badge type="info" text="2.1+" /> <Badge type="danger" text="Rails" />
+## `json_escape` <Badge type="info" text="2.1+" />
 
 `json_escape` escapes the characters in a JSON String that could break out of a `<script>` tag: `<`, `>`, `&` and the Unicode line and paragraph separators. The result is still valid JSON.
-
-In Phlex 2.4, this method delegates to `ERB::Util.json_escape`, which is defined by Active Support. It works in Rails apps, but in plain Ruby it raises a `NoMethodError` unless you’ve loaded `active_support/core_ext/string/output_safety`.
 
 Given a regular String, it returns a regular String, so you need to mark the result as [safe](/sgml/raw) to stop Phlex from escaping it again.
 

@@ -42,6 +42,13 @@ plain Time.now
 
 This includes [safe values](/sgml/raw#safe). If you want to output a safe value without escaping it, use [`raw`](/sgml/raw).
 
+`plain` doesn’t take a block. Passing one raises, so you notice when you meant to call an element method instead.
+
+```ruby
+plain("Hello") { "World" }
+# Phlex::ArgumentError: plain does not accept a block.
+```
+
 ## Implicit text output from blocks
 
 When passing a block, if the block doesn’t render any HTML elements (or otherwise modify the buffer), Phlex will output the return value of the block as plain text.

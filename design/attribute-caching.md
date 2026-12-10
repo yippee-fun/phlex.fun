@@ -117,13 +117,15 @@ But how do we determine the size of the cache itself? Ideally, it would be just 
 
 This is a very tricky problem and one that we haven’t entirely solved, however we do have an approach that works pretty well.
 
-The cache starts with room for 2,000 bytes. Then, each time a file defines a component with a `view_template` method, the cache is expanded by the size of that file. Each file is only counted once, and only real files count, so components defined with `eval` don’t expand the cache.
+The cache starts with room for 1 MiB. Then, each time a file defines a component with a `view_template` method, the cache is expanded by the size of that file. Each file is only counted once, and only real files count, so components defined with `eval` don’t expand the cache.
 
-That makes the total file size of your components, plus the initial 2,000 bytes, the upper bound for the cache size. This is probably a bit much — it’s very unlikely the entire file was made up of attributes. But remember we’re talking kilobytes here. It’s a pretty good approximation that has a fixed limit and expands predictably with your app.
+That makes the total file size of your components, plus the initial 1 MiB, the upper bound for the cache size. This is probably a bit much — it’s very unlikely the entire file was made up of attributes. But remember we’re talking kilobytes here. It’s a pretty good approximation that has a fixed limit and expands predictably with your app.
 
 ## Avoiding race conditions
 
 The Phlex attribute cache is global, which allows for maximum reuse of calculated attributes. However, this also means that it’s shared between all threads in your application.
+
+Ractors can’t share it, so each Ractor other than the main one gets its own cache, kept as large as the main one.
 
 Inside the FIFO cache, we use a `Monitor` to make sure only one thread is writing to the cache or modifying its size at a time. Reads don’t take the lock.
 
@@ -142,3 +144,17 @@ buffer << (CACHE[attributes] ||= generate_attributes(attributes))
 ```
 
 Writes never replace an existing entry. If two threads generate the same attributes at the same time, the first one to take the lock stores its result and the second write is ignored. Both threads still use the String they generated, which is identical either way.
+
+## The C extension <Badge type="tip" text="3.0+" />
+
+From 3.0, the `phlex` gem includes a C extension that serializes attributes faster than the cache can look them up. When it’s loaded, Phlex skips the attribute cache entirely.
+
+RubyGems builds the extension when you install the gem, but only on CRuby 4.0 or later. On older Rubies, on other Ruby implementations, or if the build fails, the install still succeeds with a warning and Phlex serializes attributes in Ruby, using the cache described on this page. The output is the same either way.
+
+To skip building the extension, set `PHLEX_NATIVE=false` when you install the gem:
+
+```bash
+PHLEX_NATIVE=false bundle install
+```
+
+There’s no switch at runtime. If the extension was built, it’s used.

@@ -126,7 +126,13 @@ Every row must then produce the same columns in the same order. If a later row h
 Header mismatch at index 1: expected Price, got Note.
 ```
 
-This usually means a `column` call is conditional. Output the column for every row and make the value conditional instead. The check only compares the columns a row has, so a row that leaves out its last column isn’t caught. It’s written as a short row.
+A row with a different number of columns raises too:
+
+```text
+Column count mismatch: expected 2, got 1.
+```
+
+This usually means a `column` call is conditional. Output the column for every row and make the value conditional instead.
 
 ```ruby
 column "Price", (product.price if product.for_sale?)
@@ -232,10 +238,6 @@ Padded,
 ```
 
 With trimming on, empty values are written as nothing at all rather than `""`.
-
-::: warning
-Only use `trim_whitespace?` with `escape_csv_injection?` returning `true`. In Phlex 2.4, trimming with escaping off writes every value unquoted, so a value that contains the delimiter, a double quote or a newline breaks the row.
-:::
 
 ## Delimiter <Badge type="info" text="2.1+" />
 
@@ -350,12 +352,12 @@ File.open("products.csv", "w") do |file|
 end
 ```
 
-## Deprecated APIs
+## Removed APIs <Badge type="danger" text="3.0" />
 
-Two older ways of writing a `Phlex::CSV` still work but print a deprecation warning.
+Two older ways of writing a `Phlex::CSV` were deprecated in 2.x and removed in 3.0.
 
-- **`view_template`**: Before 2.1, the row method was called `view_template`. Rename it to `row_template`.
-- **`yielder`**: Before 2.2.1, you customised rows by defining a `yielder` method that yielded to a block. Rename it to `around_row` and change `yield` to `super`.
+- **`view_template`**: Before 2.1, the row method was called `view_template`. Rename it to `row_template`. Without one, rendering raises a `NoMethodError` for `row_template`.
+- **`yielder`**: Before 2.2.1, you customised rows by defining a `yielder` method that yielded to a block. Rename it to `around_row` and change `yield` to `super`. Defining `yielder` now raises a `Phlex::ArgumentError` that says so.
 
 ## CSV in Rails <Badge type="danger" text="Rails" />
 
