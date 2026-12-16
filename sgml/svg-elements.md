@@ -113,7 +113,7 @@ cdata { circle(r: 1) }
 <![CDATA[<circle r="1"></circle>]]>
 ```
 
-If the content contains `]]>`, it’s split across two sections so it can’t end the section early. In Phlex 2.4, the `>` is lost in the split, so `a]]>b` is read back as `a]]b`. `cdata` takes a String or a block, not both. Anything else raises `Phlex::ArgumentError: Expected a String or block.`
+If the content contains `]]>`, it’s split across two sections so it can’t end the section early. `cdata` takes a String or a block, not both. Anything else raises `Phlex::ArgumentError: Expected a String or block.`
 
 ::: warning
 The content of a CDATA section isn’t escaped, and it’s only a CDATA section inside an `<svg>` element or in an SVG document. Anywhere else in an HTML page, the browser reads it as a comment that ends at the first `>`, and parses the rest of the content as markup. Don’t render a `Phlex::SVG` component that uses `cdata` outside an `<svg>` element.
@@ -131,7 +131,7 @@ And `cdata` is only available on `Phlex::SVG`.
 
 ## Element reference
 
-Every element registered in Phlex 2.4.2 is listed here.
+Every element registered in Phlex 3.0 is listed here.
 
 ### `a`
 

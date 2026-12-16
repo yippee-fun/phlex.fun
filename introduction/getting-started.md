@@ -8,7 +8,7 @@ You can try Phlex right now with a single file, or install it in your app. We’
 
 ## Try it in one minute
 
-Save this as `hello.rb`. You don’t need a Rails app or a `Gemfile`, only Ruby 3.2 or later.
+Save this as `hello.rb`. You don’t need a Rails app or a `Gemfile`, only Ruby 3.3 or later.
 
 ```ruby
 require "bundler/inline"
@@ -68,7 +68,7 @@ That’s a complete Phlex component. Change the template and run it again to get
 
 ## Installing Phlex in a Rails app
 
-In a Rails app, you’ll want the `phlex-rails` gem. It depends on `phlex`, so you don’t need to add that separately.
+In a Rails app, you’ll want the `phlex-rails` gem. It depends on `phlex`, so you don’t need to add that separately. phlex-rails 3.0 needs Rails 8.0 or later.
 
 ```bash
 bundle add phlex-rails
@@ -118,13 +118,8 @@ bundle add phlex
 Then require it:
 
 ```ruby
-require "date"
 require "phlex"
 ```
-
-::: info
-Phlex 2.4 expects Ruby’s `date` library to be loaded when you pass a Hash or an Array as an attribute value. Rails loads it for you. Anywhere else, require it yourself.
-:::
 
 Without a framework integration, you kick off rendering yourself by calling [`call`](/components/rendering#rendering-to-a-string) on a component and sending the resulting string wherever it needs to go.
 

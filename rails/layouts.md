@@ -130,6 +130,14 @@ class Components::Layout < Components::Base
 end
 ```
 
+To get all the usual `<head>` helpers at once, include `Phlex::Rails::Layout::Helpers` instead. <Badge type="tip" text="3.0+" /> It’s the same set of adapters that [`Phlex::Rails::Layout`](#included-helpers) includes, without making the component a Rails layout.
+
+```ruby
+class Components::Layout < Components::Base
+  include Phlex::Rails::Layout::Helpers
+end
+```
+
 ## Layouts through inheritance
 
 Another way to implement layouts in Phlex is through inheritance. You create an abstract base view class for your views to inherit from, and that base view actually renders the layout around the template.
@@ -348,12 +356,16 @@ Now an ERB view that sets a title is rendered inside the Phlex layout.
 Phlex views rendered by that controller are wrapped in the layout too.
 
 ::: warning
+A class that includes `Phlex::Rails::Layout` can only be rendered as a Rails layout. Rendering it as a component, with `render Components::Layout.new`, `Layout()` or from ERB, raises a `Phlex::ArgumentError`. If you want to use the same layout both ways, keep two classes, or include [`Phlex::Rails::Layout::Helpers`](#rails-helpers-in-the-head) in the one you render as a component.
+:::
+
+::: warning
 The layout has to be given as a Proc. `layout Components::Layout`, without the `->`, doesn’t raise an error, but Rails ignores it and renders the view with no layout. Passing a component to the `layout:` option of a controller’s `render` raises an `ArgumentError`.
 :::
 
 ### Included helpers
 
-`Phlex::Rails::Layout` includes the helper adapters you’re most likely to need in a `<head>`, so you don’t have to include them yourself:
+`Phlex::Rails::Layout` includes the helper adapters you’re most likely to need in a `<head>`, so you don’t have to include them yourself. They’re collected in `Phlex::Rails::Layout::Helpers`, which you can also include on its own.
 
 | Adapter | Helper |
 | --- | --- |
@@ -367,13 +379,19 @@ The layout has to be given as a Proc. `layout Components::Layout`, without the `
 | `JavaScriptImportModuleTag` | `javascript_import_module_tag` |
 | `JavaScriptIncludeTag` | `javascript_include_tag` |
 | `JavaScriptInlineImportmapTag` | `javascript_inline_importmap_tag` |
+| `JavaScriptModulePreloadTag` | `javascript_module_preload_tag` |
 | `PreloadLinkTag` | `preload_link_tag` |
 | `StyleSheetLinkTag` | `stylesheet_link_tag` |
+| `TurboExemptsPageFromCacheTag` | `turbo_exempts_page_from_cache_tag` |
+| `TurboExemptsPageFromPreviewTag` | `turbo_exempts_page_from_preview_tag` |
+| `TurboPageRequiresReloadTag` | `turbo_page_requires_reload_tag` |
 | `TurboRefreshMethodTag` | `turbo_refresh_method_tag` |
 | `TurboRefreshScrollTag` | `turbo_refresh_scroll_tag` |
 | `TurboRefreshesWith` | `turbo_refreshes_with` |
 
 The importmap, Turbo and Action Cable helpers only work if your app uses those libraries.
+
+In a class that includes `Phlex::Rails::Layout`, `turbo_refreshes_with` outputs its meta tags where you call it. In a class that only includes `Phlex::Rails::Layout::Helpers`, it adds them to `content_for(:head)` like Turbo’s own helper, so use `turbo_refresh_method_tag` and `turbo_refresh_scroll_tag` there instead.
 
 ### Passing parameters to layouts
 

@@ -8,11 +8,13 @@ title: Installation and generators
 
 ## Requirements
 
-`phlex-rails` 2.4 works with:
+`phlex-rails` 3.0 works with:
 
-- Ruby 3.2 or later
-- Rails 7.1 or later (below 9)
-- Phlex 2.4
+- Ruby 3.3 or later
+- Rails 8.0 or later (below 9)
+- Phlex 3.0
+
+If you’re upgrading from 2.x, see [Upgrading to v3](/miscellaneous/v3-upgrade).
 
 ## Installing
 
@@ -73,6 +75,9 @@ class Components::Base < Phlex::HTML
   # Include any helpers you want to be available across all components
   include Phlex::Rails::Helpers::Routes
 
+  # More caching options at https://www.phlex.fun/components/caching
+  def cache_store = Rails.cache
+
   if Rails.env.development?
     def before_template
       comment { "Before #{self.class.name}" }
@@ -82,7 +87,7 @@ class Components::Base < Phlex::HTML
 end
 ```
 
-It includes the [routes adapter](/rails/helpers#routes), so you can use helpers like `articles_path` in every component.
+It includes the [routes adapter](/rails/helpers#routes), so you can use helpers like `articles_path` in every component, and sets the [cache store](/components/caching) to `Rails.cache`, so you can use `cache` in every component.
 
 In development, it also defines a [`before_template` callback](/components/callbacks) that outputs an HTML comment before each component. You can see where each component starts when you inspect the page:
 
@@ -114,7 +119,7 @@ end
 
 Because it inherits from `Components::Base`, views get the same helpers and can render your components with the Kit syntax.
 
-It also sets the [cache store](/components/caching) to `Rails.cache`, so you can use `cache` in views. `Components::Base` doesn’t define a cache store. If you want to use `cache` in components too, move the `cache_store` method up into `Components::Base`.
+It also sets the [cache store](/components/caching) to `Rails.cache`. That repeats the one in `Components::Base`, so views still have a cache store if you change `Views::Base` to inherit from `Phlex::HTML`.
 
 ::: warning
 If you change `Views::Base` to inherit from `Phlex::HTML`, views will no longer be able to call components as `Sidebar()`. You’ll need to add `include Components` to `Views::Base` to get that back.
@@ -207,7 +212,18 @@ The install generator doesn’t look in that folder. Like any Rails generator, i
 
 `phlex-rails` ships with an add-on for [Ruby LSP](https://shopify.github.io/ruby-lsp/). There’s nothing to configure: Ruby LSP discovers it when `phlex-rails` is in your bundle.
 
-The add-on teaches Ruby LSP about helpers you register with [`register_value_helper` and `register_output_helper`](/rails/helpers#registering-your-own-helpers), so Ruby LSP knows about them as methods on the class or module that registered them and can offer them in autocomplete. It picks up the form that takes a Symbol, such as `register_value_helper :format_release_date`.
+The add-on teaches Ruby LSP about helpers you register with [`register_value_helper`, `register_output_helper` and `register_builder_yielding_helper`](/rails/helpers#registering-your-own-helpers), so Ruby LSP knows about them as methods on the class or module that registered them and can offer them in autocomplete and go to their definition. It picks up the form that takes a Symbol, such as `register_value_helper :format_release_date`.
+
+From 3.0 it also adds: <Badge type="tip" text="3.0+" />
+
+- **Helper adapters.** Completing a Rails helper that no ancestor provides offers its adapter, and choosing it adds the `include Phlex::Rails::Helpers::…` line for you. Hovering says which adapter to include.
+- **Go to definition** from a name passed to `fragments(...)` to its `fragment` block, and from a `partial("path")` String to the partial’s file.
+- **Render sites.** A code lens on each component class shows where it’s rendered under `app/`.
+- **Compiler lenses.** Lines that the [compiler](/miscellaneous/compiler) leaves to the runtime get a lens explaining why, and each component gets a “Show compiled source” lens that opens the Ruby it compiles to.
+
+The compiler lenses need `ruby-lsp-rails`. On Ruby LSP 0.27, the features that need Ruby LSP’s index (render sites, adapter completion and hover, and fragment definitions) are turned off.
+
+The `phlex` gem has its own Ruby LSP add-on, which phlex-rails builds on. It adds hover and go to definition for elements you register with `register_element`, and for [kit](/components/kits) calls such as `Card(...)`.
 
 ## Where to go next
 

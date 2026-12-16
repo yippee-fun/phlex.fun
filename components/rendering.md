@@ -47,7 +47,7 @@ component = Greeting.new(name: "Ada")
 component.call # => "<h1 class=\"greeting\">Hello, Ada!</h1>"
 ```
 
-There’s also a class-level shortcut. `Greeting.call(...)` passes its arguments to `new` and then calls `call` on the instance.
+There’s also a class-level shortcut. `Greeting.call(...)` passes its arguments to `new` and then calls `call` on the instance, passing along any block as the content block.
 
 ```ruby
 Greeting.call(name: "Ada") # => "<h1 class=\"greeting\">Hello, Ada!</h1>"
@@ -57,7 +57,10 @@ Greeting.call(name: "Ada") # => "<h1 class=\"greeting\">Hello, Ada!</h1>"
 
 - a **buffer** as its first argument (see [below](#using-a-custom-buffer)),
 - `context:` to share state with every component in the render — see [Context](/components/context),
-- `fragments:` to render only parts of the template — see [Fragments](/components/fragments).
+- `fragments:` to render only parts of the template — see [Fragments](/components/fragments),
+- `rerenderable: true` to allow the instance to be rendered again — see [below](#rendering-a-component-again).
+
+A block given to `call` is the component’s content block, as with `render`.
 
 Because the class-level `call` passes everything to `new`, you need an instance to use these options.
 
@@ -81,7 +84,7 @@ A component instance can only be rendered once. Rendering it a second time raise
 component = Greeting.new(name: "Ada")
 component.call
 component.call
-# Phlex::DoubleRenderError: You can't render a Greeting more than once.
+# Phlex::DoubleRenderError: You can't render a Greeting more than once. To render a component more than once, pass `rerenderable: true` to `call` each time you render it.
 ```
 
 Instances are cheap, so create a new one each time. This also applies when you pass an instance to `render` from another component.
@@ -94,6 +97,33 @@ component.rendering? # => false
 component.call
 component.rendering? # => true
 ```
+
+#### Rendering a component again <Badge type="tip" text="3.0+" />
+
+If you really need to render the same instance more than once, pass `rerenderable: true` to `call` every time you render it. Phlex can’t reset your instance variables, so the component must be safe to render twice.
+
+```ruby
+component = Greeting.new(name: "Ada")
+component.call(rerenderable: true)
+component.call(rerenderable: true)
+```
+
+After a rerenderable render, `rendering?` goes back to `false`. If any earlier render didn’t pass `rerenderable: true`, the next render still raises.
+
+### Rendering on other Ractors <Badge type="tip" text="3.0+" />
+
+Components can render on any [Ractor](https://docs.ruby-lang.org/en/master/ractor_md.html), not only the main one. Components are [compiled](/miscellaneous/compiler) on the main Ractor only, so compile them before you start other Ractors with `Phlex::Compiler.precompile`. A component that hasn’t been compiled still renders, just uncompiled.
+
+```ruby
+Phlex::Compiler.precompile(Greeting)
+Phlex::Loader.eager_load # Ruby 3.3 can’t autoload on other Ractors
+
+Ractor.new { Greeting.new(name: "Ada").call }.value
+```
+
+Before Ruby 4.0, use `take` instead of `value`.
+
+Each Ractor has its own [attribute cache](/design/attribute-caching). A cache store you use with [`cache`](/components/caching) must be one the Ractor can reach, such as one kept in `Ractor.current`.
 
 ## Rendering from a Rails controller <Badge type="danger" text="Rails" />
 
@@ -151,9 +181,21 @@ Second, you can pass a block of content to a component. The block is output wher
 
 Inside the block, `self` is still the outer component — `Welcome` in this example. That’s why `@name` is available in the block even though it was never passed to `Card`.
 
-::: tip
-If you pass a block to `new`, your `initialize` method doesn’t receive it. Phlex keeps hold of it and uses it as the content block when the component is rendered. This means `render Card.new { ... }` and `render(Card.new) { ... }` behave the same way.
+::: warning
+Pass the content block to `render`, not to `new`. A block given to `new` goes to your `initialize` method, which ignores it. `render Card.new do … end` works because a `do … end` block binds to `render`, but with braces you need parentheses: `render(Card.new) { … }`. To store a content block on a component ahead of time, use [`with_content`](#carrying-a-content-block).
 :::
+
+### The parent component <Badge type="tip" text="3.0+" />
+
+While a component is rendering, `parent` returns the component that called `render` on it, or `nil` if it was rendered from the outside with `call`. A content block runs in the component that wrote it, so a component rendered inside a block has that component as its parent.
+
+```ruby
+class Greeting < Phlex::HTML
+  def view_template
+    h1 { "Hello from inside #{parent.class.name}" }
+  end
+end
+```
 
 If your components live in a [Kit](/components/kits), you can also render them by calling a method with the component’s name, such as `Card { ... }`.
 
@@ -222,7 +264,7 @@ Here’s everything `render` accepts:
 | A `Proc` or `Method` | Called, and whatever it outputs is rendered. See [below](#procs-and-methods). |
 | An `Enumerable`, such as an `Array` | Each item is passed to `render` in turn. |
 | `nil` | Nothing is output. If you also pass a block, the block is rendered. |
-| A class that isn’t a Phlex component | Nothing is output. |
+| A class that isn’t a Phlex component | Raises a `Phlex::ArgumentError`, such as `You can't render a String.` |
 | Anything else | Raises a `Phlex::ArgumentError`. |
 
 For example, rendering an Integer raises:
@@ -276,6 +318,8 @@ render { strong { "Hello" } }
 
 This is mostly useful when the thing you’re rendering might be `nil` and the block is a fallback.
 
+### Carrying a content block <Badge type="tip" text="3.0+" />
+
 Pass the content block to `render`. A block given to `new` is passed to the component’s `initialize`, which ignores it, so with braces, wrap the component in parentheses.
 
 ```ruby
@@ -319,7 +363,7 @@ Rails renders a component by calling its `render_in` method with the view contex
 html = Components::Sidebar.new.render_in(view_context)
 ```
 
-`render_in` returns an HTML-safe String. It also reads the `X-Fragments` request header to decide which [fragments](/components/fragments) to render.
+`render_in` returns an HTML-safe String. It also reads the `X-Fragments` request header to decide which [fragments](/components/fragments) to render, unless you pass `fragments:` yourself.
 
 ## Rendering Rails partials in Phlex <Badge type="danger" text="Rails" />
 
@@ -373,11 +417,9 @@ render @article  # renders articles/_article
 render @articles # renders articles/_article once for each article
 ```
 
-A collection of models, whether it’s an Array or an `ActiveRecord::Relation`, is [iterated by Phlex](#what-you-can-render), with each model rendered through its partial.
+An `ActiveRecord::Relation` is handed to Rails’ collection rendering, so each partial gets the `article_counter` and `article_iteration` locals, and an empty relation renders nothing.
 
-::: warning
-This isn’t Rails’ collection rendering. Each partial is rendered on its own, so it doesn’t get the `article_counter` and `article_iteration` locals.
-:::
+An Array of models is [iterated by Phlex](#what-you-can-render) instead, with each model rendered through its partial on its own, so those partials don’t get the counter locals.
 
 If you pass a block, Phlex captures its output and gives it to Rails as the block’s content.
 

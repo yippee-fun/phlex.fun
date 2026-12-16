@@ -190,18 +190,11 @@ a(
 
 :::
 
-If the list is empty, or contains nothing but `nil`, the attribute is not rendered.
-
-::: warning
-Only `nil` is skipped. Any other kind of token, including `false`, raises an error.
+`nil` and `false` are skipped, so `&&` works for conditional tokens. If the list is empty, or contains nothing but `nil` and `false`, the attribute is not rendered.
 
 ```ruby
 a(class: ["button", is_active && "active"])
-# Phlex::ArgumentError: Invalid token type: FalseClass.
 ```
-
-Use a trailing `if` or a ternary that returns `nil`, rather than `&&`.
-:::
 
 ### Hashes
 
@@ -219,7 +212,7 @@ h1(data: { controller: "hello" }) { "Hello!" }
 
 :::
 
-Hashes can be nested as deep as you like, and the keys follow the same rules as top-level keys. The values can be Strings, Symbols, Integers, Floats, `true`, `false`, `nil`, Arrays, Sets, safe values or more Hashes.
+Hashes can be nested as deep as you like, and the keys follow the same rules as top-level keys. The values can be Strings, Symbols, Integers, Floats, `true`, `false`, `nil`, Arrays, Sets, safe values, Dates and Times, objects that respond to `to_h`, or more Hashes.
 
 ::: code-group
 
@@ -281,11 +274,11 @@ time(datetime: Time.new(2025, 1, 2, 3, 4, 5, "+01:00"))
 
 :::
 
-This only applies to top-level attributes. Inside a nested Hash, convert the date to a String yourself.
+This works inside nested Hashes too, so `data: { published_at: Date.today }` renders `data-published-at="2025-01-02"`.
 
 ### Objects that respond to `to_h` <Badge type="info" text="2.4+" />
 
-Any other object that responds to `to_h` is converted to a Hash and treated as [nested attributes](#hashes). That means you can pass a `Struct`, a `Data` object or your own attributes object. This applies to top-level attributes only. That includes `style`, where the object becomes nested attributes like `style-color`. Only a real Hash is [converted to CSS](#the-style-attribute).
+Any other object that responds to `to_h` is converted to a Hash and treated as [nested attributes](#hashes). That means you can pass a `Struct`, a `Data` object or your own attributes object. This also applies inside nested Hashes. Passed to `style`, the object is [converted to CSS](#the-style-attribute) like a Hash.
 
 ::: code-group
 
@@ -323,7 +316,7 @@ h1(style: { color: :dark_red, z_index: 2, margin: nil, "--gap" => "1rem" }) { "H
 
 :::
 
-You can also pass an Array or Set of Strings and Hashes. Each one is terminated with a semicolon if it doesn’t already have one, and `nil` is skipped, so you can add styles conditionally.
+You can also pass an Array or Set of Strings and Hashes. Each one is terminated with a semicolon if it doesn’t already have one, and `nil` and `false` are skipped, so you can add styles conditionally.
 
 ::: code-group
 
@@ -343,7 +336,9 @@ h1(
 
 :::
 
-Style values must be Strings, Symbols, Integers, Floats, safe values or `nil`. Anything else raises `Phlex::ArgumentError: Invalid style value`.
+Style values must be Strings, Symbols, Integers, Floats, safe values, `nil` or `false`. Anything else raises `Phlex::ArgumentError: Invalid style value`.
+
+If a `style` Hash, Array or Set produces no declarations, such as `{ color: nil }` or `[nil]`, the attribute is left out. An empty String, `style: ""`, still renders `style=""`.
 
 ### Comma-separated lists <Badge type="info" text="2.3+" />
 
@@ -495,9 +490,10 @@ All of these are `Phlex::ArgumentError`s. See [errors](/miscellaneous/errors) fo
 | Message                                                      | Cause                                                                    |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------ |
 | `Attribute keys should be Strings or Symbols.`               | A key that isn’t a String or Symbol                                      |
+| `Attribute names can't be empty.`                            | An empty String or Symbol as a key                                       |
 | `Unsafe attribute name detected: …`                          | An unsafe character in a key, an [unsafe attribute](#safety) without a value from `safe`, or a nested key that spells one |
 | `:id attribute should only be passed as a lowercase symbol.` | `id` passed as a String, or in another case                              |
 | `Invalid attribute value for …`                              | A value Phlex doesn’t know how to render, such as an arbitrary object, or a Hash passed to a [URL attribute](#javascript-links) |
-| `Invalid token type: …`                                      | Something other than a String, Symbol, number, safe value or `nil` in an Array or Set |
+| `Invalid token type: …`                                      | Something other than a String, Symbol, number, safe value, `nil` or `false` in an Array or Set |
 | `Invalid style value: …` / `Invalid style: …`                | An unsupported value in a `style` Hash or Array                          |
 | `Style keys should be Strings or Symbols.`                   | A `style` Hash key that isn’t a String or Symbol                         |

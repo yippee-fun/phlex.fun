@@ -204,13 +204,20 @@ Inbox.new(messages: ["Hello"]).call(fragments: ["nope"]) # => ""
 
 Each name is rendered once: the first fragment with that name wins and later ones are ignored. If you define fragments in a loop, give each one a unique name, as `Message` does above.
 
+A fragment can’t be nested inside another fragment with the same name. That raises, even when you aren’t selecting any fragments:
+
+```ruby
+fragment("a") { fragment("a") { "…" } }
+# Phlex::ArgumentError: The fragment `a` is nested inside another fragment named `a`. Nested fragments need different names.
+```
+
 ### Captured content
 
 Content rendered inside [`capture`](/components/yielding) is always rendered in full, because you’re asking for it as a string. A `fragment` inside a `capture` block can’t be targeted.
 
 ## Naming fragments
 
-- **Use Strings.** Names are compared exactly, so `fragment(:stats)` is not found by `fragments: ["stats"]`. Names that arrive from an HTTP header are always Strings, and fragment names stored in a [cache](#fragments-and-caching) may come back as Strings too.
+- **Strings and Symbols are interchangeable.** Names are converted to Strings on both sides, so `fragment(:stats)` is found by `fragments: ["stats"]`. Names that arrive from an HTTP header are always Strings.
 - **Make names unique within a page**, including across nested components. A name built from a record id, like `"message-#{@id}"`, works well.
 - **Match the element id** where you can. The fragment usually wraps a single element that the client is going to replace, so using the same name for both keeps the client code obvious. Remember that `fragment` doesn’t output a wrapper. If you want an element with an id, put one inside the fragment.
 - **Avoid commas** in names if you’re using Rails, since the request header is a comma-separated list.
@@ -220,8 +227,6 @@ Content rendered inside [`capture`](/components/yielding) is always rendered in 
 `fragment` works inside [`cache`](/components/caching). When Phlex caches a block, it also records the byte range of each fragment inside it. On a cache hit, Phlex slices the fragment you asked for out of the cached HTML, without running the block.
 
 ```ruby
-require "json" # for Phlex::FIFOCacheStore
-
 CACHE = Phlex::FIFOCacheStore.new
 
 class Sidebar < Phlex::HTML
@@ -251,7 +256,7 @@ Sidebar.new.call(fragments: ["links"])
 
 On a cache miss, the whole cached block is rendered and stored, even though you only asked for one fragment of it, so the next request for any part of it is a hit.
 
-Two things are different when the fragment you asked for is inside a `cache` block. Rendering doesn’t halt afterwards, so the rest of the template and `after_template` still run. And if a name is used more than once inside the block, you get the last one rather than the first.
+A fragment selected from a cache behaves like any other: once every fragment you asked for has been found, rendering stops, and if a name is used more than once, you get the first one.
 
 ## Using fragments from Rails <Badge type="danger" text="Rails" /> <Badge type="info" text="2.0.1+" />
 
@@ -334,6 +339,24 @@ document.querySelector("#unread-count").outerHTML = await response.text()
 Any client that can set a request header works the same way.
 
 If the response can be cached by a browser or a CDN, add `Vary: X-Fragments` to it, since the same URL now returns different bodies depending on the header.
+
+### Rendering fragments from Ruby <Badge type="tip" text="3.0+" />
+
+Instead of reading a header, you can choose the fragments in Ruby. Call `fragments` on a component with one or more names to get a renderable that renders only those fragments. You can pass it to `render` in a controller, a view or a component, or to a Turbo Stream helper.
+
+```ruby
+class MessagesController < ApplicationController
+  def mark_read
+    # …
+    render turbo_stream: turbo_stream.replace(
+      "unread-count",
+      Views::Messages::Index.new(messages: Message.all).fragments("unread-count")
+    )
+  end
+end
+```
+
+Fragments chosen this way take precedence over the `X-Fragments` header. Calling `fragments` with no names raises a `Phlex::ArgumentError`. If you `render` it directly from a controller action, [turn off the layout](#turn-off-the-layout) as you would for the header.
 
 ### Turbo Frames
 

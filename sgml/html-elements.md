@@ -119,7 +119,7 @@ tag(:trix_editor, input: "content")
 
 ## Element reference
 
-Every element registered in Phlex 2.4.2 is listed here.
+Every element registered in Phlex 3.0 is listed here.
 
 ### `a`
 

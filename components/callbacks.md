@@ -255,8 +255,4 @@ Toolbar.call
 <nav></nav>
 ```
 
-::: warning
-In Phlex 2.4, there’s one exception. After a component has been skipped, calling a [kit](/components/kits) component through its module, like `Components::Badge()`, raises ``You can't call `Badge' outside of a Phlex rendering context.`` for the rest of the parent’s template. `Badge()` and `render Components::Badge.new` still work.
-:::
-
 A content block passed to a component that doesn’t render is never called.

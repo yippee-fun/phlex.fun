@@ -107,22 +107,23 @@ A few names aren’t what you’d guess, mostly because of acronyms.
 
 | Helper | Module |
 | --- | --- |
-| `dom_id`, `dom_class` | `DOMID`, `DOMClass` |
+| `dom_id`, `dom_class`, `dom_target` | `DOMID`, `DOMClass`, `DOMTarget` |
 | `field_id` | `FieldID` |
-| `url_for`, `url_field`, `url_field_tag` | `URLFor`, `URLField`, `URLFieldTag` |
+| `url_for`, `url_field`, `url_field_tag`, `polymorphic_url` | `URLFor`, `URLField`, `URLFieldTag`, `PolymorphicURL` |
 | `asset_url`, `image_url`, `audio_url`, `video_url`, `font_url` | `AssetURL`, `ImageURL`, `AudioURL`, `VideoURL`, `FontURL` |
 | `url_to_asset`, `url_to_image`, … | `URLToAsset`, `URLToImage`, … |
 | `csp_meta_tag` | `CSPMetaTag` |
-| `csrf_meta_tags` | `CSRFMetaTags` |
+| `csrf_meta_tags`, `csrf_meta_tag` | `CSRFMetaTags` |
 | `sms_to` | `SMSTo` |
 | `utf8_enforcer_tag` | `UTF8EnforcerTag` |
 | `sanitize_css` | `SanitizeCSS` |
-| `javascript_include_tag`, `javascript_path`, `javascript_url`, … | `JavaScriptIncludeTag`, `JavaScriptPath`, `JavaScriptURL`, … |
+| `javascript_include_tag`, `javascript_module_preload_tag`, `javascript_path`, `javascript_url`, … | `JavaScriptIncludeTag`, `JavaScriptModulePreloadTag`, `JavaScriptPath`, `JavaScriptURL`, … |
 | `stylesheet_link_tag`, `stylesheet_path`, `stylesheet_url` | `StyleSheetLinkTag`, `StyleSheetPath`, `StyleSheetURL` |
 | `path_to_javascript`, `path_to_stylesheet` | `PathToJavaScript`, `PathToStyleSheet` |
 | `textarea`, `text_area` | `TextArea` |
 | `textarea_tag`, `text_area_tag` | `TextAreaTag` |
 | `rich_textarea`, `rich_text_area` | `RichTextArea` |
+| `rich_textarea_tag`, `rich_text_area_tag` | `RichTextAreaTag` |
 | `checkbox`, `check_box` | `Checkbox` |
 | `checkbox_tag`, `check_box_tag` | `CheckboxTag` |
 | `collection_checkboxes`, `collection_check_boxes` | `CollectionCheckboxes` |
@@ -145,7 +146,7 @@ In the tables below, the _kind_ tells you how the helper behaves:
 
 Each module name is under `Phlex::Rails::Helpers`.
 
-::: details Links and URLs (12)
+::: details Links and URLs (14)
 
 | Module | Methods | Kind |
 | --- | --- | --- |
@@ -158,13 +159,15 @@ Each module name is under `Phlex::Rails::Helpers`.
 | `LinkToUnlessCurrent` | `link_to_unless_current` | output |
 | `MailTo` | `mail_to` | output |
 | `PhoneTo` | `phone_to` | output |
+| `PolymorphicPath` | `polymorphic_path` | value |
+| `PolymorphicURL` | `polymorphic_url` | value |
 | `SMSTo` | `sms_to` | output |
 | `URLFor` | `url_for` | value |
 | `URLOptions` | `url_options` | value |
 
 :::
 
-::: details Assets (45)
+::: details Assets (46)
 
 | Module | Methods | Kind |
 | --- | --- | --- |
@@ -188,6 +191,7 @@ Each module name is under `Phlex::Rails::Helpers`.
 | `JavaScriptImportmapTags` | `javascript_importmap_tags` | output |
 | `JavaScriptIncludeTag` | `javascript_include_tag` | output |
 | `JavaScriptInlineImportmapTag` | `javascript_inline_importmap_tag` | output |
+| `JavaScriptModulePreloadTag` | `javascript_module_preload_tag` | output |
 | `JavaScriptPath` | `javascript_path` | value |
 | `JavaScriptURL` | `javascript_url` | value |
 | `PathToAsset` | `path_to_asset` | value |
@@ -216,7 +220,7 @@ Each module name is under `Phlex::Rails::Helpers`.
 
 :::
 
-::: details Tags, classes and DOM ids (9)
+::: details Tags, classes and DOM ids (10)
 
 | Module | Methods | Kind |
 | --- | --- | --- |
@@ -226,13 +230,14 @@ Each module name is under `Phlex::Rails::Helpers`.
 | `Debug` | `debug` | output |
 | `DOMClass` | `dom_class` | value |
 | `DOMID` | `dom_id` | value |
+| `DOMTarget` | `dom_target` | value |
 | `JavaScriptTag` | `javascript_tag` | output |
 | `Tag` | `tag` | buffered |
 | `TokenList` | `token_list` | value |
 
 :::
 
-::: details Text, numbers, dates and translations (23)
+::: details Text, numbers, dates and translations (24)
 
 | Module | Methods | Kind |
 | --- | --- | --- |
@@ -252,6 +257,7 @@ Each module name is under `Phlex::Rails::Helpers`.
 | `NumberWithDelimiter` | `number_with_delimiter` | value |
 | `NumberWithPrecision` | `number_with_precision` | value |
 | `Pluralize` | `pluralize` | value |
+| `RelativeTimeInWords` | `relative_time_in_words` | value |
 | `ResetCycle` | `reset_cycle` | value |
 | `SimpleFormat` | `simple_format` | output |
 | `TimeAgoInWords` | `time_ago_in_words` | value |
@@ -320,7 +326,7 @@ Each module name is under `Phlex::Rails::Helpers`.
 
 :::
 
-::: details Form tags (without a model) (29)
+::: details Form tags (without a model) (31)
 
 | Module | Methods | Kind |
 | --- | --- | --- |
@@ -331,7 +337,8 @@ Each module name is under `Phlex::Rails::Helpers`.
 | `DatetimeFieldTag` | `datetime_field_tag` | output |
 | `DatetimeLocalFieldTag` | `datetime_local_field_tag` | output |
 | `EmailFieldTag` | `email_field_tag` | output |
-| `FieldSetTag` | `field_set_tag` | output |
+| `DatalistTag` | `datalist_tag` | output |
+| `FieldSetTag` | `field_set_tag`, `fieldset_tag` | output |
 | `FileFieldTag` | `file_field_tag` | output |
 | `FormTag` | `form_tag` | output |
 | `HiddenFieldTag` | `hidden_field_tag` | output |
@@ -349,6 +356,7 @@ Each module name is under `Phlex::Rails::Helpers`.
 | `TelephoneFieldTag` | `telephone_field_tag` | output |
 | `TextFieldTag` | `text_field_tag` | output |
 | `TextAreaTag` | `textarea_tag`, `text_area_tag` | output |
+| `RichTextAreaTag` | `rich_textarea_tag`, `rich_text_area_tag` | output |
 | `TimeFieldTag` | `time_field_tag` | output |
 | `URLFieldTag` | `url_field_tag` | output |
 | `UTF8EnforcerTag` | `utf8_enforcer_tag` | output |
@@ -410,27 +418,39 @@ Each module name is under `Phlex::Rails::Helpers`.
 | --- | --- | --- |
 | `ContentSecurityPolicyNonce` | `content_security_policy_nonce` | value |
 | `CSPMetaTag` | `csp_meta_tag` | output |
-| `CSRFMetaTags` | `csrf_meta_tags` | output |
+| `CSRFMetaTags` | `csrf_meta_tags`, `csrf_meta_tag` | output |
 | `FormAuthenticityToken` | `form_authenticity_token` | value |
 
 :::
 
-::: details Turbo and Action Cable (8)
+::: details Turbo and Action Cable (16)
 
 | Module | Methods | Kind |
 | --- | --- | --- |
 | `ActionCableMetaTag` | `action_cable_meta_tag` | output |
+| `TurboExemptsPageFromCache` | `turbo_exempts_page_from_cache` | value |
+| `TurboExemptsPageFromCacheTag` | `turbo_exempts_page_from_cache_tag` | output |
+| `TurboExemptsPageFromPreview` | `turbo_exempts_page_from_preview` | value |
+| `TurboExemptsPageFromPreviewTag` | `turbo_exempts_page_from_preview_tag` | output |
 | `TurboFrameTag` | `turbo_frame_tag` | output |
 | `TurboIncludeTags` | `turbo_include_tags` | output |
+| `TurboPageRequiresReload` | `turbo_page_requires_reload` | value |
+| `TurboPageRequiresReloadTag` | `turbo_page_requires_reload_tag` | output |
 | `TurboRefreshMethodTag` | `turbo_refresh_method_tag` | output |
 | `TurboRefreshScrollTag` | `turbo_refresh_scroll_tag` | output |
-| `TurboRefreshesWith` | `turbo_refreshes_with` | output |
+| `TurboRefreshesWith` | `turbo_refreshes_with` | see below |
 | `TurboStream` | `turbo_stream` | buffered |
+| `TurboStreamActionTag` | `turbo_stream_action_tag` | output |
 | `TurboStreamFrom` | `turbo_stream_from` | output |
+| `TurboStreamRefreshTag` | `turbo_stream_refresh_tag` | output |
 
 :::
 
-Some of these helpers come from gems that Rails apps don’t always have: the Turbo helpers need [turbo-rails](https://github.com/hotwired/turbo-rails), the importmap helpers need [importmap-rails](https://github.com/rails/importmap-rails), `rich_textarea` needs Action Text and `action_cable_meta_tag` needs Action Cable. An adapter only works when the helper it adapts exists in your app.
+Some of these helpers come from gems that Rails apps don’t always have: the Turbo helpers need [turbo-rails](https://github.com/hotwired/turbo-rails), the importmap helpers need [importmap-rails](https://github.com/rails/importmap-rails), `rich_textarea` and `rich_textarea_tag` need Action Text and `action_cable_meta_tag` needs Action Cable. Some adapters are for helpers added in recent versions of Rails: `dom_target` and `relative_time_in_words` need Rails 8.1, and `datalist_tag` needs Rails 8.2. An adapter only works when the helper it adapts exists in your app.
+
+`turbo_refreshes_with` behaves differently depending on where you call it. Inside a [Phlex layout](/rails/layouts), it outputs the `turbo-refresh-method` and `turbo-refresh-scroll` meta tags where it’s called. Anywhere else, it calls Turbo’s helper, which adds the tags to `content_for(:head)`, so your layout has to output `:head` for them to appear. In a layout you render as a component, use `turbo_refresh_method_tag` and `turbo_refresh_scroll_tag` instead.
+
+The value helpers `turbo_exempts_page_from_cache`, `turbo_exempts_page_from_preview` and `turbo_page_requires_reload` also add their tags to `content_for(:head)`.
 
 ### Helpers without an adapter
 
@@ -443,10 +463,9 @@ Some Rails helpers don’t have an adapter, usually because Phlex already does t
 | `render` | Phlex has its own [`render`](/components/rendering), which also handles [partials and models](/components/rendering#rendering-rails-partials-in-phlex). |
 | `cache`, `cache_if`, `cache_unless` | Phlex has its own [`cache`](/components/caching). Wrap it in a conditional for the `_if` and `_unless` forms. |
 | `concat`, `safe_concat` | Not needed. Elements, `plain` and `raw` output directly. |
-| `csrf_meta_tag` | Use `csrf_meta_tags`. |
 | `params`, `cookies`, `session`, `controller` | Pass the data you need to the component from the controller. |
 
-Others have no adapter and no Phlex equivalent, including `safe_join`, `to_sentence`, `escape_javascript` (`j`), `atom_feed`, `cdata_section`, `benchmark`, and the Turbo helpers `turbo_exempts_page_from_cache`, `turbo_exempts_page_from_preview` and `turbo_page_requires_reload`. If you need one of them, [register it yourself](#registering-your-own-helpers).
+Others have no adapter and no Phlex equivalent, including `safe_join`, `to_sentence`, `escape_javascript` (`j`), `atom_feed`, `cdata_section` and `benchmark`. If you need one of them, [register it yourself](#registering-your-own-helpers).
 
 Calling a helper that has no adapter raises an ordinary `NoMethodError`, without the hint.
 
@@ -730,9 +749,9 @@ All three macros are available in a module.
 
 Every adapter works by calling the helper on `view_context`, the Rails view context that’s rendering the component. You can call it yourself, but we don’t recommend it: output helpers called this way return their HTML instead of outputting it. See [The view context](/rails/views#the-view-context).
 
-### `helpers` is deprecated
+### `helpers` was removed <Badge type="danger" text="3.0" />
 
-`helpers` is an older name for `view_context`. It still works, but it prints a deprecation warning every time it’s called and will be removed in the next minor version of `phlex-rails`. Replace `helpers.some_helper` with an adapter, or with `view_context.some_helper` if you have to.
+`helpers` was an older name for `view_context`. It was deprecated in 2.x and removed in phlex-rails 3.0: calling it raises a `NoMethodError` that points you here. Replace `helpers.some_helper` with an adapter, or with `view_context.some_helper` if you have to.
 
 ## An alternative to custom helpers
 
