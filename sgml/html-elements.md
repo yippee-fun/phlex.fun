@@ -331,11 +331,11 @@ Renders an [`<iframe>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Refere
 
 ### `img`
 
-Renders an [`<img>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img) void element. An Array passed as `srcset:` is [joined with commas](/sgml/attributes#comma-separated-lists).
+Renders an [`<img>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img) void element. Arrays and Sets passed as `srcset:` and `sizes:` are [joined with commas](/sgml/attributes#comma-separated-lists).
 
 ### `input`
 
-Renders an [`<input>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input) void element. When `type:` is `file`, an Array passed as `accept:` is [joined with commas](/sgml/attributes#comma-separated-lists).
+Renders an [`<input>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input) void element. When `type:` is `file`, an Array or Set passed as `accept:` is [joined with commas](/sgml/attributes#comma-separated-lists).
 
 ### `ins`
 
@@ -359,7 +359,7 @@ Renders an [`<li>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/
 
 ### `link`
 
-Renders a [`<link>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/link) void element. Arrays passed as `media:`, `sizes:` and `imagesrcset:` are [joined with commas](/sgml/attributes#comma-separated-lists).
+Renders a [`<link>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/link) void element. Arrays and Sets passed as `media:`, `sizes:` and `imagesrcset:` are [joined with commas](/sgml/attributes#comma-separated-lists).
 
 ### `main`
 
@@ -483,7 +483,7 @@ Renders a [`<small>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Referenc
 
 ### `source`
 
-Renders a [`<source>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/source) void element.
+Renders a [`<source>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/source) void element. Arrays and Sets passed as `srcset:` and `sizes:` are [joined with commas](/sgml/attributes#comma-separated-lists).
 
 ### `span`
 
