@@ -342,11 +342,14 @@ If a `style` Hash, Array or Set produces no declarations, such as `{ color: nil 
 
 ### Comma-separated lists <Badge type="info" text="2.3+" />
 
-A handful of attributes are lists separated by commas rather than spaces. When you pass an Array to one of these, Phlex joins the tokens with a comma and a space, and escapes any commas inside a token as `%2C`.
+A handful of attributes are lists separated by commas rather than spaces. When you pass an Array or Set to one of these, Phlex joins the tokens with a comma and a space.
 
 | Element | Attribute     | Condition                         |
 | ------- | ------------- | --------------------------------- |
 | `img`   | `srcset`      |                                   |
+| `img`   | `sizes`       |                                   |
+| `source` | `srcset`     |                                   |
+| `source` | `sizes`      |                                   |
 | `link`  | `media`       |                                   |
 | `link`  | `sizes`       |                                   |
 | `link`  | `imagesrcset` | Only with `rel: "preload", as: "image"` |
@@ -366,7 +369,9 @@ input(type: "file", accept: ["image/png", ".jpg"])
 
 :::
 
-This only happens when you call the element method with an Array value and a Symbol key. Everywhere else, including elements rendered with [`tag`](/sgml/helpers#tag), Arrays are joined with spaces as usual.
+Any commas inside a token are escaped as `%2C`, except in `sizes` on `img` and `source`, where they can be part of the CSS, as in `min(100vw, 40rem)`.
+
+This only happens when the attribute’s key is a Symbol. It works the same way for elements rendered with [`tag`](/sgml/helpers#tag). Everywhere else, Arrays and Sets are joined with spaces as usual.
 
 ## Safety
 
